@@ -178,7 +178,7 @@ theorem submodule_span_prod_dp_eq_grade {ι : Type*} {v : ι → M} (hv : Submod
   refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
   · induction hx using Submodule.span_induction with
     | zero => simp
-    | mem x hx => 
+    | mem x hx =>
       simp only [Set.mem_range, PSigma.exists, exists_prop] at hx
       obtain ⟨k, hkn, hx⟩ := hx
       simp only [← hkn, ← hx, Finsupp.prod, Finsupp.degree_apply]
@@ -207,18 +207,18 @@ theorem submodule_span_prod_dp_eq_grade {ι : Type*} {v : ι → M} (hv : Submod
     induction hp using MvPolynomial.IsWeightedHomogeneous.induction_on with
     | zero => simp
     | add => aesop
-    | monomial d r hr => 
+    | monomial d r hr =>
       rw [mkAlgHom_monomial]
       apply Submodule.smul_mem
       rw [← hr]
       clear hr
       induction d using Finsupp.induction with
-      | zero => 
+      | zero =>
         apply Submodule.mem_span_of_mem
         simp only [hg, Set.mem_range, PSigma.exists, exists_prop]
         use 0
         simp
-      | single_add nm k d hnmd hk hrec => 
+      | single_add nm k d hnmd hk hrec =>
         obtain ⟨n, m⟩ := nm
         rw [Finsupp.prod_add_index_of_disjoint (by aesop)]
         clear hk
@@ -227,19 +227,19 @@ theorem submodule_span_prod_dp_eq_grade {ι : Type*} {v : ι → M} (hv : Submod
         dsimp only [smul_eq_mul]
         induction k with
         | zero => rw [pow_zero, one_mul, zero_mul, zero_add] ; aesop
-        | succ k hind => 
+        | succ k hind =>
           rw [pow_succ', mul_assoc, add_comm k 1, add_mul, one_mul, add_assoc]
           generalize dp R n m ^ k * (d.prod fun nm k ↦ dp R nm.1 nm.2 ^ k) = w at *
           generalize k * n + (Finsupp.weight Prod.fst) d = e at *
           clear hnmd
           have hm : m ∈ Submodule.span R (Set.range v) := by rw [hv] ; aesop
           induction hm using Submodule.span_induction generalizing n e w with
-          | zero => 
+          | zero =>
             rw [dp_null]
             split_ifs with h
             · rw [one_mul, h, zero_add] ; assumption
             · rw [zero_mul] ; aesop
-          | add m m' hm hm' hm_ind hm'_ind => 
+          | add m m' hm hm' hm_ind hm'_ind =>
             rw [dp_add, Finset.sum_mul]
             apply Submodule.sum_mem
             intro c hc
@@ -247,22 +247,22 @@ theorem submodule_span_prod_dp_eq_grade {ι : Type*} {v : ι → M} (hv : Submod
             rw [mem_antidiagonal] at hc
             rw [← hc, add_assoc]
             exact hm_ind c.1 (dp R c.2 m' * w) (c.2 + e) (hm'_ind c.2 w e hind)
-          | smul r m hm hrec => 
+          | smul r m hm hrec =>
             rw [dp_smul, smul_mul_assoc]
             exact Submodule.smul_mem (Submodule.span R (Set.range (g (n + e)))) (r ^ n)
                 (hrec n w e hind)
-          | mem x hx => 
+          | mem x hx =>
             induction hind using Submodule.span_induction with
             | zero => simp
             | add => rw [mul_add]; aesop
             | smul => rw [mul_smul_comm]; aesop
-            | mem w hw => 
+            | mem w hw =>
               simp only [Set.mem_range, PSigma.exists] at hx hw
               obtain ⟨x, rfl⟩ := hx
               obtain ⟨y, hy, rfl⟩ := hw
               rw [dp_mul_g, ← Nat.cast_smul_eq_nsmul R, add_comm n e]
               aesop
-      
+
 /-- We say that a divided power algebra has a *graded* divided power structure if for every `n : ℕ`,
   `hI.dpow n` sends elements of `𝒜 i` to elements of `𝒜 (n • i)`.  -/
 def HasGradedDpow {A : Type*} [CommSemiring A] [Algebra R A]
@@ -326,12 +326,17 @@ def proj' (n : ℕ) : DividedPowerAlgebra R M →ₗ[R] grade R M n :=
 theorem proj'_zero_one : (proj' R M 0) 1 = 1 := by
   rw [proj', GradedAlgebra.proj', LinearMap.coe_mk, AddHom.coe_mk, decompose_one]; rfl
 
+lemma coe_proj'_apply {n : ℕ} {x : DividedPowerAlgebra R M} :
+  proj' R M n x =  GradedAlgebra.proj (grade R M) n x := rfl
+
 theorem proj'_zero_mul (x y : DividedPowerAlgebra R M) :
     (proj' R M 0) (x * y) = (proj' R M 0) x * (proj' R M 0) y := by
-  simp only [proj', ← GradedAlgebra.proj'_zeroRingHom_apply, _root_.map_mul]
+  simp only [← Subtype.coe_inj, coe_proj'_apply, GradedAlgebra.proj_apply,
+    GradedAlgebra.GradeZero.coe_mul, ← GradedRing.projZeroRingHom_apply,
+    ← map_mul]
 
 theorem proj'_mul_dp (n : ℕ) (a : DividedPowerAlgebra R M) (k : ℕ) (m : M) :
-    (proj' R M n (a * dp R k m) : DividedPowerAlgebra R M) = 
+    (proj' R M n (a * dp R k m) : DividedPowerAlgebra R M) =
       if k ≤ n then proj' R M (n - k) a * dp R k m else 0 := sorry
 end proj'
 

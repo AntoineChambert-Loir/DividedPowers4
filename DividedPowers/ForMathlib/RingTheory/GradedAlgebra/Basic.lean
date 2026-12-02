@@ -93,7 +93,7 @@ instance algebra : Algebra R (𝒜 0) :=
 
 end GradeZero
 
-variable [DecidableEq ι] [GradedAlgebra 𝒜]
+variable [DecidableEq ι] [GradedAlgebra 𝒜] -- [Decomposition 𝒜]
 
 /-- The projection from `A` to the degree `i` component `𝒜 i`, as an `R`-linear map. -/
 def proj' (i : ι) : A →ₗ[R] 𝒜 i where
@@ -101,26 +101,47 @@ def proj' (i : ι) : A →ₗ[R] 𝒜 i where
   map_add' a b  := by simp only [decompose_add, add_apply]
   map_smul' r a := by simp only [decompose_smul, RingHom.id_apply]; rfl
 
+lemma coe_proj'_apply {i : ι} {x : A} :
+  proj' 𝒜 i x =  GradedAlgebra.proj 𝒜 i x := rfl
+
+theorem proj'_zero_one : (proj' 𝒜 0) 1 = 1 := by
+  -- rw [← Subtype.coe_inj, coe_proj'_apply, proj_apply]
+
+  -- rw [← GradedRing.projZeroRingHom_apply 𝒜 1]
+  -- simp
+  -- apply?
+
+  rw [proj', LinearMap.coe_mk, AddHom.coe_mk, decompose_one]
+  ext; simp
+  sorry
+
+theorem proj'_zero_mul (x y : DividedPowerAlgebra R M) :
+    (proj' R M 0) (x * y) = (proj' R M 0) x * (proj' R M 0) y := by
+  simp only [← Subtype.coe_inj, coe_proj'_apply, GradedAlgebra.proj_apply,
+    GradedAlgebra.GradeZero.coe_mul, ← GradedRing.projZeroRingHom_apply,
+    ← map_mul]
+
 end AddCommMonoid
 
-variable {ι : Type*} [AddCommMonoid ι] [PartialOrder ι] [CanonicallyOrderedAdd ι]
-  (𝒜 : ι → Submodule R A) [DecidableEq ι] [GradedAlgebra 𝒜]
+-- variable {ι : Type*} [AddCommMonoid ι] [PartialOrder ι] [CanonicallyOrderedAdd ι]
+--   (𝒜 : ι → Submodule R A) [DecidableEq ι] [GradedRing 𝒜]
 
-set_option backward.isDefEq.respectTransparency false in
-/-- The projection from `A` to `𝒜 0`, as a `RingHom`. -/
-@[simps]
-def proj'_zeroRingHom : A →+* 𝒜 0 where
-  toFun a := proj' 𝒜 0 a
-  map_one' := by
-    ext
-    simp only [proj', LinearMap.coe_mk, AddHom.coe_mk,
-     decompose_of_mem_same 𝒜 (GradeZero.one_mem 𝒜), GradeZero.coe_one]
-  map_zero'    := by simp only [proj', decompose_zero, LinearMap.coe_mk, AddHom.coe_mk, zero_apply]
-  map_add' _ _ := by simp only [proj', decompose_add, LinearMap.coe_mk, AddHom.coe_mk, add_apply]
-  map_mul' x y := by
-    ext
-    simp only [proj', LinearMap.coe_mk, AddHom.coe_mk, GradeZero.coe_mul,
-      ← GradedRing.projZeroRingHom_apply 𝒜, ← _root_.map_mul]
+-- set_option backward.isDefEq.respectTransparency false in
+-- /-- The projection from `A` to `𝒜 0`, as a `RingHom`. -/
+-- @[simps]
+-- def proj'_zeroRingHom : A →+* 𝒜 0 where
+--   toFun a := proj' 𝒜 0 a
+--   map_one' := by
+--     ext
+--     simp only [proj', LinearMap.coe_mk, AddHom.coe_mk,
+--      decompose_of_mem_same 𝒜 (GradeZero.one_mem 𝒜), GradeZero.coe_one]
+--   map_zero'    := by simp only [proj', decompose_zero, LinearMap.coe_mk, AddHom.coe_mk, zero_apply]
+--   map_add' _ _ := by simp only [proj', decompose_add, LinearMap.coe_mk, AddHom.coe_mk, add_apply]
+--   map_mul' x y := by
+--     ext
+--     simp only [proj', LinearMap.coe_mk, AddHom.coe_mk, GradeZero.coe_mul,
+--       ← GradedRing.projZeroRingHom_apply 𝒜, ← _root_.map_mul]
+
 
 end CommSemiring
 
