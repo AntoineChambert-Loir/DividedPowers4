@@ -61,16 +61,23 @@ theorem algebraMapInv_mk (f : MvPolynomial (ℕ × M) R) :
 
 theorem algebraMapInv_dp (n : ℕ) (m : M) :
     algebraMapInv R M (dp R n m) = if n = 0 then 1 else 0 := by
+  classical
+  rw [algebraMapInv, lift_apply_dp, dividedPowersBot_dpow_eq]
+  aesop
+
+/- Now useless!
+theorem algebraMapInv_dp' (n : ℕ) (m : M) :
+    algebraMapInv R M (dp R n m) = if n = 0 then 1 else 0 := by
   simp only [dp, algebraMapInv_mk, aeval_X]
   by_cases hn : n = 0
   · rw [if_pos hn, if_neg (Eq.not_gt hn)]
   · rw [if_neg hn, if_pos (Nat.zero_lt_of_ne_zero hn)]
+-/
 
 theorem proj'_zero_comp_algebraMap (x : R) :
   ((proj' R M 0 ∘ algebraMap R (DividedPowerAlgebra R M)) x).val =
     (algebraMap R (DividedPowerAlgebra R M)) x := by
-  simp only [proj', GradedAlgebra.proj', LinearMap.coe_mk, AddHom.coe_mk, Function.comp_apply,
-    Algebra.algebraMap_eq_smul_one, decompose_smul, decompose_one]
+  simp [coe_proj'_apply]
   rfl
 
 /-- `algebraMapInv R M` is a left inverse to `algebraMap R (DividedPowerAlgebra R M`. -/
@@ -91,6 +98,25 @@ theorem algebraMap_leftInverse :
   map_eq_one_iff (algebraMap _ _) (algebraMap_leftInverse _ _).injective
 
 theorem algebraMap_right_inv_of_degree_zero (x : grade R M 0) :
+    (algebraMap R (DividedPowerAlgebra R M)) ((algebraMapInv R M) x) = x := by
+  rcases x with ⟨a, ha⟩
+  simp only
+  rw [← submodule_span_prod_dp_eq_grade (v := id)] at ha
+  · induction ha using Submodule.span_induction with
+    | zero => simp
+    | mem a ha => 
+      simp only [id_eq, Set.mem_range, PSigma.exists, exists_prop] at ha
+      rcases ha with ⟨r, hr, ha⟩
+      rw [Finsupp.degree_eq_zero_iff] at hr
+      simp [← ha, hr]
+    | add a b _ _ ha hb => rw [map_add, map_add, ha, hb]
+    | smul r a _ ha => rw [map_smul, smul_eq_mul, map_mul, ha, Algebra.smul_def]
+  · rw [eq_top_iff]
+    intro x _
+    exact Submodule.mem_span_of_mem (Set.mem_range_self x)
+  
+  /- now useless !
+theorem algebraMap_right_inv_of_degree_zero' (x : grade R M 0) :
     (algebraMap R (DividedPowerAlgebra R M)) ((algebraMapInv R M) x) = x := by
   classical
   obtain ⟨p, hp0, hpx⟩ := (mem_grade_iff' _).mp x.2
@@ -120,6 +146,7 @@ theorem algebraMap_right_inv_of_degree_zero (x : grade R M 0) :
       simp only [mem_coe, mem_vars_iff_mem_support, Finsupp.mem_support_iff, ne_eq, mem_support_iff]
       simp only [Finsupp.mem_support_iff] at hnm
       exact ⟨exp, h, hnm⟩
+-/
 
 end GradeZero
 
@@ -147,17 +174,17 @@ instance [DecidableEq R] : DecidablePred (fun x ↦ x ∈ augIdeal R M) := by
 /-- For `Nontrivial R`, `dp R n m` is contained in the augmentation ideal iff `0 < n`. -/
 theorem dp_mem_augIdeal_iff [Nontrivial R] (n : ℕ) (m : M) :
     dp R n m ∈ augIdeal R M ↔ 0 < n := by
-  rw [mem_augIdeal_iff, dp, algebraMapInv_mk, aeval_X]
-  simp only [ite_eq_left_iff, not_not, one_ne_zero, imp_false]
+  simp [mem_augIdeal_iff, algebraMapInv_dp]
 
 /-- `dp R n m` is contained in the augmentation ideal for `0 < n` -/
 theorem dp_mem_augIdeal {n : ℕ} (hn : 0 < n) (m : M) :
     dp R n m ∈ augIdeal R M := by
-  rw [mem_augIdeal_iff, dp, algebraMapInv_mk, aeval_X, if_pos hn]
+  rw [mem_augIdeal_iff, algebraMapInv_dp]
+  aesop
 
 /-- The image of `embed` is contained in the augmentation ideal -/
 theorem embed_mem_augIdeal (m : M) : embed R M m ∈ augIdeal R M := by
-  simp [mem_augIdeal_iff, embed_def, dp, algebraMapInv_mk]
+  simp [mem_augIdeal_iff, embed_def, algebraMapInv_dp]
 
 /-- The lift of the algebra morphism `algebraMapInv R M` to the quotient by the augmentation
   ideal. -/
@@ -174,6 +201,7 @@ lemma kerLiftAlg_rightInverse :
   Function.rightInverse_of_injective_of_leftInverse
     (RingHom.kerLift_injective _) (kerLiftAlg_leftInverse _ _)
 
+/- should be deleted -/
 theorem coeff_zero_of_mem_augIdeal {f : MvPolynomial (ℕ × M) R}
     (hf : f ∈ supported R {nm : ℕ × M | 0 < nm.fst}) (hf0 : mkAlgHom R _ f ∈ augIdeal R M) :
     coeff 0 f = 0 := by
@@ -198,7 +226,30 @@ theorem coeff_zero_of_mem_augIdeal {f : MvPolynomial (ℕ × M) R}
     rw [monomial_zero', aeval_C, Algebra.algebraMap_self, RingHom.id_apply, ←
       notMem_support_iff.mp hf']
 
-theorem augIdeal_eq_span : augIdeal R M = span (Set.image2 (dp R) {n : ℕ | 0 < n} Set.univ) := by
+theorem right_inv' (x : R) :
+    (algebraMapInv R M) ((proj' R M 0 ∘ algebraMap R (DividedPowerAlgebra R M)) x).val = x := by
+  rw [proj'_zero_comp_algebraMap, algebraMap_leftInverse]
+
+theorem left_inv' (x : grade R M 0) :
+    (proj' R M 0 ∘ algebraMap R (DividedPowerAlgebra R M)) ((algebraMapInv R M) x.val) = x := by
+  simp [comp_apply, algebraMap_right_inv_of_degree_zero, ← Subtype.coe_inj, coe_proj'_apply]
+
+theorem augIdeal_eq_span :
+    augIdeal R M = span (Set.image2 (dp R) {n : ℕ | 0 < n} Set.univ) := by
+  classical
+  apply le_antisymm
+  · sorry
+  · rw [span_le]
+    intro f
+    simp only [Set.mem_image2, Set.mem_setOf_eq, Set.mem_univ, true_and, SetLike.mem_coe,
+      forall_exists_index, and_imp]
+    intro n hn m hf
+    rw [← hf, mem_augIdeal_iff, algebraMapInv, lift_apply_dp]
+    simp_rw [LinearMap.zero_apply]
+    rw [DividedPowers.dpow_eval_zero _ (ne_of_gt hn)]
+
+/- This version uses polynomials and should be revised -/
+theorem augIdeal_eq_span' : augIdeal R M = span (Set.image2 (dp R) {n : ℕ | 0 < n} Set.univ) := by
   classical
   apply le_antisymm
   · intro f0 hf0
@@ -226,9 +277,8 @@ theorem augIdeal_eq_span : augIdeal R M = span (Set.image2 (dp R) {n : ℕ | 0 <
     · -- proof of supp_ss
       intro nm hnm
       apply mem_supported.mp hf
-      simp only [mem_vars_iff_mem_support, mem_coe, mem_support_iff, ne_eq, Finsupp.mem_support_iff]
-      rw [mem_coe, Finsupp.mem_support_iff] at hnm
-      exact ⟨c, ⟨mem_support_iff.mp hc, hnm⟩⟩
+      simp only [mem_vars_iff_mem_support, mem_coe]
+      refine ⟨c, hc, hnm⟩
   · rw [span_le]
     intro f
     simp only [Set.mem_image2, Set.mem_setOf_eq, Set.mem_univ, true_and, SetLike.mem_coe,
@@ -237,18 +287,6 @@ theorem augIdeal_eq_span : augIdeal R M = span (Set.image2 (dp R) {n : ℕ | 0 <
     rw [← hf, mem_augIdeal_iff, algebraMapInv, lift_apply_dp]
     simp_rw [LinearMap.zero_apply]
     rw [DividedPowers.dpow_eval_zero _ (ne_of_gt hn)]
-
-theorem right_inv' (x : R) :
-    (algebraMapInv R M) ((proj' R M 0 ∘ algebraMap R (DividedPowerAlgebra R M)) x).val = x := by
-  rw [proj'_zero_comp_algebraMap]
-  exact algebraMap_leftInverse R M x
-
-theorem left_inv' (x : grade R M 0) :
-    (proj' R M 0 ∘ algebraMap R (DividedPowerAlgebra R M)) ((algebraMapInv R M) x.val) = x := by
-  ext
-  simp only [proj', GradedAlgebra.proj', LinearMap.coe_mk, AddHom.coe_mk, Function.comp_apply]
-  conv_rhs => rw [← DirectSum.decompose_of_mem_same _ x.2]
-  simp only [algebraMap_right_inv_of_degree_zero R M x, decompose_coe, of_eq_same]
 
 theorem lift_augIdeal_le {A : Type*} [CommRing A] [Algebra R A] {I : Ideal A}
     (hI : DividedPowers I) (φ : M →ₗ[R] A) (hφ : ∀ m, φ m ∈ I) :

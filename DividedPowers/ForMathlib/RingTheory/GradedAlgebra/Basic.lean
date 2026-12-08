@@ -5,14 +5,13 @@ Authors: Antoine Chambert-Loir, María Inés de Frutos-Fernández
 -/
 import Mathlib.Algebra.MvPolynomial.Eval
 import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
+import DividedPowers.ForMathlib.DirectSum
 
 /-! # Miscellaneous results about `GradedAlgebra` -/
 
 noncomputable section
 
 open Finset MvPolynomial DirectSum
-
-
 
 section
 
@@ -96,31 +95,18 @@ end GradeZero
 variable [DecidableEq ι] [GradedAlgebra 𝒜] -- [Decomposition 𝒜]
 
 /-- The projection from `A` to the degree `i` component `𝒜 i`, as an `R`-linear map. -/
-def proj' (i : ι) : A →ₗ[R] 𝒜 i where
-  toFun a       := decompose 𝒜 a i
-  map_add' a b  := by simp only [decompose_add, add_apply]
-  map_smul' r a := by simp only [decompose_smul, RingHom.id_apply]; rfl
+def proj' (i : ι) : A →ₗ[R] 𝒜 i  := DirectSum.lproj' 𝒜 i
 
-lemma coe_proj'_apply {i : ι} {x : A} :
-  proj' 𝒜 i x =  GradedAlgebra.proj 𝒜 i x := rfl
+theorem coe_proj'_apply (i : ι) (a : A) : proj' 𝒜 i a = proj 𝒜 i a := rfl
 
 theorem proj'_zero_one : (proj' 𝒜 0) 1 = 1 := by
-  -- rw [← Subtype.coe_inj, coe_proj'_apply, proj_apply]
+  simp only [← Subtype.coe_inj, coe_proj'_apply, proj_apply, decompose_of_mem_same 𝒜 (GradeZero.one_mem _), GradeZero.coe_one] 
 
-  -- rw [← GradedRing.projZeroRingHom_apply 𝒜 1]
-  -- simp
-  -- apply?
-
-  rw [proj', LinearMap.coe_mk, AddHom.coe_mk, decompose_one]
-  ext; simp
-  sorry
-
-theorem proj'_zero_mul (x y : DividedPowerAlgebra R M) :
-    (proj' R M 0) (x * y) = (proj' R M 0) x * (proj' R M 0) y := by
-  simp only [← Subtype.coe_inj, coe_proj'_apply, GradedAlgebra.proj_apply,
-    GradedAlgebra.GradeZero.coe_mul, ← GradedRing.projZeroRingHom_apply,
-    ← map_mul]
-
+theorem proj'_zero_mul [PartialOrder ι] [CanonicallyOrderedAdd ι] (x y : A) :
+    (proj' 𝒜 0) (x * y) = (proj' 𝒜 0) x * (proj' 𝒜 0) y := by
+  simp only [← Subtype.coe_inj, GradeZero.coe_mul, coe_proj'_apply, proj_apply,
+    ← GradedRing.projZeroRingHom_apply, map_mul]
+ 
 end AddCommMonoid
 
 -- variable {ι : Type*} [AddCommMonoid ι] [PartialOrder ι] [CanonicallyOrderedAdd ι]

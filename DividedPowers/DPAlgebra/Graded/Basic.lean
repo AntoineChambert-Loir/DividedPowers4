@@ -323,21 +323,33 @@ variable (R M)
 def proj' (n : ℕ) : DividedPowerAlgebra R M →ₗ[R] grade R M n :=
   GradedAlgebra.proj' (grade R M) n
 
-theorem proj'_zero_one : (proj' R M 0) 1 = 1 := by
-  rw [proj', GradedAlgebra.proj', LinearMap.coe_mk, AddHom.coe_mk, decompose_one]; rfl
+theorem proj'_zero_one : (proj' R M 0) 1 = 1 :=
+  GradedAlgebra.proj'_zero_one (grade R M)
 
 lemma coe_proj'_apply {n : ℕ} {x : DividedPowerAlgebra R M} :
   proj' R M n x =  GradedAlgebra.proj (grade R M) n x := rfl
 
 theorem proj'_zero_mul (x y : DividedPowerAlgebra R M) :
-    (proj' R M 0) (x * y) = (proj' R M 0) x * (proj' R M 0) y := by
-  simp only [← Subtype.coe_inj, coe_proj'_apply, GradedAlgebra.proj_apply,
-    GradedAlgebra.GradeZero.coe_mul, ← GradedRing.projZeroRingHom_apply,
-    ← map_mul]
+    (proj' R M 0) (x * y) = (proj' R M 0) x * (proj' R M 0) y :=
+  GradedAlgebra.proj'_zero_mul (grade R M) x y
 
 theorem proj'_mul_dp (n : ℕ) (a : DividedPowerAlgebra R M) (k : ℕ) (m : M) :
     (proj' R M n (a * dp R k m) : DividedPowerAlgebra R M) =
-      if k ≤ n then proj' R M (n - k) a * dp R k m else 0 := sorry
+      if k ≤ n then proj' R M (n - k) a * dp R k m else 0 := by
+  simp only [coe_proj'_apply]
+  split_ifs with hk
+  · nth_rewrite 1 [← Nat.sub_add_cancel hk]
+    simp only [GradedAlgebra.proj_apply, 
+      coe_decompose_mul_add_of_right_mem _ (dp_mem_grade R M k m)]
+  induction a using Decomposition.inductionOn (grade R M) with
+  | zero => simp
+  | homogeneous p => 
+    rw [GradedAlgebra.proj_apply]
+    apply decompose_of_mem_ne _ (mul_mem R M (Submodule.coe_mem p) (dp_mem_grade R M k m))
+    · aesop 
+  | add a a' h h' => simp [add_mul, map_add, h, h']
+
+
 end proj'
 
 end DividedPowerAlgebra
