@@ -342,7 +342,7 @@ is linearly spanned by the finite products `∏ i, dp R (k i) (v i)`.
 When these `v i` form a `Module.Basis`, these elements are linearly independent,
 hence form a `Module.Basis` of `DividedPowerAlgebra R M`, see `DividedPowers.DPAlgebra.Free`. -/
 
-theorem adjoin_dp_eq_top {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+theorem adjoin_dp_eq_top_of_submodule_span_eq_top {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
     {ι : Type*} {v : ι → M}(hv : Submodule.span R (Set.range v) = ⊤) :
     Algebra.adjoin R (Set.range fun (k,i) ↦ dp R k (v i)) = ⊤ := by
   rw [eq_top_iff]
@@ -361,6 +361,13 @@ theorem adjoin_dp_eq_top {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M
       rw [dp_add]
       exact Subalgebra.sum_mem _ (fun u _ ↦ mul_mem (hx u.1) (hy u.2))
     | smul => rw [dp_smul]; aesop
+
+theorem adjoin_dp_eq_top (R M : Type*) [CommSemiring R] [AddCommMonoid M] [Module R M] :
+    Algebra.adjoin R (Set.range fun (k,(m : M)) ↦ dp R k m) = ⊤ := by
+  refine adjoin_dp_eq_top_of_submodule_span_eq_top (v := id) ?_
+  rw [eq_top_iff]
+  intro x _
+  exact Submodule.mem_span_of_mem (Set.mem_range_self x)
 
 -- Not clear if we want this version
 lemma pow_dp' (n : ℕ) (m : M) (k : ℕ) :

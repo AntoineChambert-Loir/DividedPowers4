@@ -172,7 +172,9 @@ the sum of the `k i` equals `n`.
 
 When these `v i` form a `Module.Basis`, these elements are linearly independent,
 hence form a `Module.Basis` of `DividedPowerAlgebra R M`, see `DividedPowers.DPAlgebra.Free`. -/
-theorem submodule_span_prod_dp_eq_grade {ι : Type*} {v : ι → M} (hv : Submodule.span R (Set.range v) = ⊤) (n : ℕ) :
+variable (R M) in
+theorem submodule_span_prod_dp_eq_grade_of_submodule_span_eq_top
+    {ι : Type*} {v : ι → M} (hv : Submodule.span R (Set.range v) = ⊤) (n : ℕ) :
     Submodule.span R (Set.range fun (x : (Σ' (x : ι →₀ ℕ), x.degree = n)) ↦ x.1.prod fun i k ↦ dp R k (v i)) = grade R M n := by
   ext x
   refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
@@ -262,6 +264,16 @@ theorem submodule_span_prod_dp_eq_grade {ι : Type*} {v : ι → M} (hv : Submod
               obtain ⟨y, hy, rfl⟩ := hw
               rw [dp_mul_g, ← Nat.cast_smul_eq_nsmul R, add_comm n e]
               aesop
+
+/- `grade R M n` is linearly spanned by the finite products `∏ i, dp R (k i) (v i)` for which
+the sum of the `k i` equals `n`. -/
+variable (R M) in
+theorem submodule_span_prod_dp_eq_grade (n : ℕ) :
+    Submodule.span R (Set.range fun (x : (Σ' (x : M →₀ ℕ), x.degree = n)) ↦ x.1.prod fun i k ↦ dp R k i) = grade R M n := by
+  apply submodule_span_prod_dp_eq_grade_of_submodule_span_eq_top R M (v := id)
+  rw [eq_top_iff]
+  intro x _
+  exact Submodule.mem_span_of_mem (Set.mem_range_self x)
 
 /-- We say that a divided power algebra has a *graded* divided power structure if for every `n : ℕ`,
   `hI.dpow n` sends elements of `𝒜 i` to elements of `𝒜 (n • i)`.  -/
