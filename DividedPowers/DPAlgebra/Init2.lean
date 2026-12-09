@@ -255,7 +255,7 @@ is linearly spanned by the finite products `∏ i, dp R (k i) (v i)`.
 
 When these `v i` form a `Module.Basis`, these elements are linearly independent,
 hence form a `Module.Basis` of `DividedPowerAlgebra R M`, see `DividedPowers.DPAlgebra.Free`. -/
-theorem submodule_span_prod_dp_eq_top (hv : span R (Set.range v) = ⊤) :
+theorem submodule_span_prod_dp_eq_top_of_span_eq_top (hv : span R (Set.range v) = ⊤) :
     span R (Set.range fun (n : ι →₀ ℕ) ↦ n.prod fun i k ↦ dp R k (v i)) = ⊤ := by
   rw [eq_top_iff]
   intro p hp
@@ -294,6 +294,15 @@ theorem submodule_span_prod_dp_eq_top (hv : span R (Set.range v) = ⊤) :
       apply sum_mem (fun c hc ↦ ?_)
       rw [← mul_assoc]
       exact hn (x * dp R c.1 m) c.2 (hm x c.1 hx)
+
+/- If the `R`-module is spanned by elements `v i`, then `DividedPowerAlgebra R M`
+is linearly spanned by the finite products `∏ i, dp R (k i) (v i)`.
+
+When these `v i` form a `Module.Basis`, these elements are linearly independent,
+hence form a `Module.Basis` of `DividedPowerAlgebra R M`, see `DividedPowers.DPAlgebra.Free`. -/
+theorem submodule_span_prod_dp_eq_top :
+    span R (Set.range fun (n : M →₀ ℕ) ↦ n.prod fun i k ↦ dp R k i) = ⊤ :=
+  submodule_span_prod_dp_eq_top_of_span_eq_top (v := id) (by simp)
 
 end
 
