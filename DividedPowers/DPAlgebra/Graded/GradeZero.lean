@@ -54,14 +54,14 @@ theorem algebraMapInv_dp (n : ℕ) (m : M) :
 theorem proj'_zero_comp_algebraMap (x : R) :
   ((proj' R M 0 ∘ algebraMap R (DividedPowerAlgebra R M)) x).val =
     (algebraMap R (DividedPowerAlgebra R M)) x := by
-  simp [coe_proj'_apply]
-  rfl -- defeq abuse?
+  simp only [comp_apply, coe_proj'_apply, GradedAlgebra.proj_apply, decompose_algebraMap, Subtype.coe_eq_iff]
+  apply exists_apply_eq_apply'
 
 theorem coe_proj'_zero_algebraMap_apply (x : R) :
     proj' R M 0 (algebraMap R (DividedPowerAlgebra R M) x) = 
       algebraMap R (DividedPowerAlgebra R M) x := by
-  simp only [coe_proj'_apply, GradedAlgebra.proj_apply, decompose_algebraMap]
-  rfl -- defeq abuse?
+  simp only [coe_proj'_apply, GradedAlgebra.proj_apply, decompose_algebraMap, Subtype.coe_eq_iff]
+  apply exists_apply_eq_apply'
 
 /-- `algebraMapInv R M` is a left inverse to `algebraMap R (DividedPowerAlgebra R M`. -/
 theorem algebraMap_leftInverse :
