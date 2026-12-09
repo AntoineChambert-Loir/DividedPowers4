@@ -166,15 +166,15 @@ theorem mem_grade_iff' {n : ℕ} (p : DividedPowerAlgebra R M) :
 
 variable {ι : Type*} {v : ι → M} (hv : Submodule.span R (Set.range v) = ⊤) (n : ℕ)
 
-theorem finsuppProd_mem_grade (n : ℕ) (f : ι →₀ ℕ) (v : ι → M) (hx : f.degree = n) :
-    f.prod (fun i k ↦ dp R k (v i)) ∈ grade R M n := by
-  simp only [← hx, Finsupp.prod, Finsupp.degree_apply]
+theorem finsuppProd_mem_grade (f : ι →₀ ℕ) (v : ι → M) :
+    f.prod (fun i k ↦ dp R k (v i)) ∈ grade R M (f.degree) := by
+  simp only [Finsupp.prod, Finsupp.degree_apply]
   apply SetLike.prod_mem_graded
   exact fun m x ↦ dp_mem_grade R M (f m) (v m)
 
-theorem finsuppProd_mem_grade' (n : ℕ) (x : M →₀ ℕ) (hx : x.degree = n) :
-    x.prod (fun i k ↦ dp R k i) ∈ grade R M n :=
-  finsuppProd_mem_grade _ _ _ hx
+theorem finsuppProd_mem_grade' (x : M →₀ ℕ) :
+    x.prod (fun i k ↦ dp R k i) ∈ grade R M x.degree :=
+  finsuppProd_mem_grade _ _
 
 /- If the `R`-module is spanned by elements `v i`, then `grade R M n`
 is linearly spanned by the finite products `∏ i, dp R (k i) (v i)` for which
@@ -193,8 +193,8 @@ theorem submodule_span_prod_dp_eq_grade_of_submodule_span_eq_top
     | mem x hx =>
       simp only [Set.mem_range, PSigma.exists, exists_prop] at hx
       obtain ⟨k, hkn, hx⟩ := hx
-      rw [← hx]
-      apply finsuppProd_mem_grade _ _ _ hkn
+      rw [← hx, ← hkn]
+      exact finsuppProd_mem_grade k v
     | add => aesop
     | smul => aesop
   · set g := fun (n : ℕ) (x : Σ' (k : ι →₀ ℕ), k.degree = n) ↦ x.1.prod fun i s ↦ dp R s (v i) with hg
@@ -281,14 +281,14 @@ theorem submodule_span_prod_dp_eq_grade (n : ℕ) :
     Submodule.span R (Set.range fun (x : (Σ' (x : M →₀ ℕ), x.degree = n)) ↦ x.1.prod fun i k ↦ dp R k i) = grade R M n := by
   apply submodule_span_prod_dp_eq_grade_of_submodule_span_eq_top R M (v := id)
   rw [eq_top_iff]
-  intro x _
-  exact Submodule.mem_span_of_mem (Set.mem_range_self x)
+  simp
 
-example (n : ℕ) :
+theorem span_prod_dp_eq_top' (n : ℕ) :
     Submodule.span R (Set.range fun (x : Σ' (x : M →₀ ℕ), x.degree = n) ↦ 
-      ⟨x.1.prod fun i k ↦ dp R k i, finsuppProd_mem_grade n x.fst (fun i ↦ i) x.2⟩) =
-        (⊤ : Submodule R (grade R M n)) := 
-  have := submodule_span_prod_dp_eq_grade_of_submodule_span_eq_top R M hv n
+      ⟨x.1.prod fun i k ↦ dp R k i, by
+        simp only [← x.2]
+        apply finsuppProd_mem_grade⟩) = (⊤ : Submodule R (grade R M n)) := 
+  have := submodule_span_prod_dp_eq_grade_of_submodule_span_eq_top R M (v := id) (by simp) 
   sorry
 
 

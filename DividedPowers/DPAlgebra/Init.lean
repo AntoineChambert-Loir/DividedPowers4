@@ -363,11 +363,8 @@ theorem adjoin_dp_eq_top_of_submodule_span_eq_top {R M : Type*} [CommSemiring R]
     | smul => rw [dp_smul]; aesop
 
 theorem adjoin_dp_eq_top (R M : Type*) [CommSemiring R] [AddCommMonoid M] [Module R M] :
-    Algebra.adjoin R (Set.range fun (k,(m : M)) ↦ dp R k m) = ⊤ := by
-  refine adjoin_dp_eq_top_of_submodule_span_eq_top (v := id) ?_
-  rw [eq_top_iff]
-  intro x _
-  exact Submodule.mem_span_of_mem (Set.mem_range_self x)
+    Algebra.adjoin R (Set.range fun (k,(m : M)) ↦ dp R k m) = ⊤ :=
+  adjoin_dp_eq_top_of_submodule_span_eq_top (v := id) (by simp)
 
 -- Not clear if we want this version
 lemma pow_dp' (n : ℕ) (m : M) (k : ℕ) :

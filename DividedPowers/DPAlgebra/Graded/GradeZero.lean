@@ -45,7 +45,7 @@ def algebraMapInv : DividedPowerAlgebra R M →ₐ[R] R :=
   lift (dividedPowersBot R) (0 : M →ₗ[R] R)
     (fun _ => by simp only [LinearMap.zero_apply, mem_bot])
 
-/- Should be deleted -/
+/- Will be deleted  -/
 theorem algebraMapInv_mk (f : MvPolynomial (ℕ × M) R) :
     algebraMapInv R M (mkAlgHom R (Rel R M) f) = aeval (fun nm : ℕ × M => ite (0 < nm.1) (0 : R) 1) f := by
   rw [← AlgHom.comp_apply]
@@ -66,20 +66,17 @@ theorem algebraMapInv_dp (n : ℕ) (m : M) :
   rw [algebraMapInv, lift_apply_dp, dividedPowersBot_dpow_eq]
   aesop
 
-/- Now useless!
-theorem algebraMapInv_dp' (n : ℕ) (m : M) :
-    algebraMapInv R M (dp R n m) = if n = 0 then 1 else 0 := by
-  simp only [dp, algebraMapInv_mk, aeval_X]
-  by_cases hn : n = 0
-  · rw [if_pos hn, if_neg (Eq.not_gt hn)]
-  · rw [if_neg hn, if_pos (Nat.zero_lt_of_ne_zero hn)]
--/
-
 theorem proj'_zero_comp_algebraMap (x : R) :
   ((proj' R M 0 ∘ algebraMap R (DividedPowerAlgebra R M)) x).val =
     (algebraMap R (DividedPowerAlgebra R M)) x := by
   simp [coe_proj'_apply]
-  rfl
+  rfl -- defeq abuse?
+
+theorem coe_proj'_zero_algebraMap_apply (x : R) :
+    proj' R M 0 (algebraMap R (DividedPowerAlgebra R M) x) = 
+      algebraMap R (DividedPowerAlgebra R M) x := by
+  simp only [coe_proj'_apply, GradedAlgebra.proj_apply, decompose_algebraMap]
+  rfl -- defeq abuse?
 
 /-- `algebraMapInv R M` is a left inverse to `algebraMap R (DividedPowerAlgebra R M`. -/
 theorem algebraMap_leftInverse :
@@ -223,7 +220,8 @@ theorem mem_augIdeal_iff_proj'_zero_eq_zero (x : DividedPowerAlgebra R M) :
     x ∈ augIdeal R M ↔ proj' R M 0 x = 0 := by
   simp [mem_augIdeal_iff, ← Subtype.coe_inj, ← algebraMapInv_eq_proj'_zero]
 
-theorem augIdeal_eq_span :
+/- doesn't work for the moment
+theorem augIdeal_eq_span_for_monoid :
     -- (R M : Type*) [CommRing R] [AddCommGroup M] [Module R M] :
     augIdeal R M = span (Set.image2 (dp R) {n : ℕ | 0 < n} Set.univ) := by
   classical
@@ -294,14 +292,56 @@ theorem augIdeal_eq_span :
   intro a
   have H : a ∈ (⊤ : Submodule R _) := Submodule.mem_top
   rw [← submodule_span_prod_dp_eq_top] at H
+-/
 
--- This should be much easier ! (and it still doesn't work)
+-- For AddCommGroup, this works!
 theorem augIdeal_eq_span 
     (R M : Type*) [CommRing R] [AddCommGroup M] [Module R M] :
     augIdeal R M = span (Set.image2 (dp R) {n : ℕ | 0 < n} Set.univ) := by
   classical
-  have H : span (Set.image2 (dp R) {n | 0 < n} Set.univ) ≤ augIdeal R M := by
-    rw [span_le]
+  apply le_antisymm
+  · intro a ha
+    suffices ∀ a, a - proj' R M 0 a ∈ span (Set.image2 (dp R) {n | 0 < n} Set.univ) by
+      specialize this a
+      rw [mem_augIdeal_iff_proj'_zero_eq_zero] at ha
+      simpa only [ha, ZeroMemClass.coe_zero, sub_zero] using this
+    intro a
+    have H : a ∈ (⊤ : Submodule R _) := Submodule.mem_top
+    rw [← submodule_span_prod_dp_eq_top] at H
+    induction H using Submodule.span_induction with
+    | zero => simp
+    | add x y _ _ hx hy => 
+        simp only [map_add, Submodule.coe_add, add_sub_add_comm]
+        exact Ideal.add_mem _ hx hy
+    | smul r x _ hx => 
+        rw [map_smul, Submodule.coe_smul, ← smul_sub, Algebra.smul_def]
+        exact mul_mem_left _ _ hx
+    | mem x hx => 
+      simp only [Set.mem_range] at hx
+      rcases hx with ⟨n, hx⟩
+      by_cases hn0 : n = 0
+      · rw [hn0, Finsupp.prod_zero_index, eq_comm] at hx
+        have := proj'_zero_comp_algebraMap R M 1
+        simp only [comp_apply, map_one] at this
+        simp [hx, this]
+      · have : ∃ i, i ∈ n.support := by 
+          rwa [← nonempty_def, Finsupp.support_nonempty_iff]
+        rcases this with ⟨i, hin⟩
+        rw [← Finsupp.mul_prod_erase _ i _ hin, mul_comm] at hx
+        have this : (proj' R M 0 x : DividedPowerAlgebra R M) = 0 := by
+          rw [← algebraMapInv_eq_proj'_zero, ← hx, map_mul, map_mul]
+          convert mul_zero _
+          simp only [Finsupp.mem_support_iff, ne_eq] at hin
+          rw [algebraMapInv_dp, if_neg hin, map_zero]
+        rw [this, sub_zero, ← hx]
+        apply Ideal.mul_mem_left
+        simp only [Set.image2]
+        apply Ideal.span_mono (s := {dp R (n i) i})
+        · simp only [Set.mem_setOf_eq, Set.mem_univ, true_and, Set.singleton_subset_iff]
+          rw [Finsupp.mem_support_iff] at hin
+          refine ⟨n i, Nat.zero_lt_of_ne_zero hin, by simp⟩
+        · exact Submodule.mem_span_singleton_self (dp R (n i) i)
+  · rw [span_le]
     intro f
     simp only [Set.mem_image2, Set.mem_setOf_eq, Set.mem_univ, true_and, SetLike.mem_coe,
       forall_exists_index, and_imp]
@@ -309,49 +349,6 @@ theorem augIdeal_eq_span
     rw [← hf, mem_augIdeal_iff, algebraMapInv, lift_apply_dp]
     simp_rw [LinearMap.zero_apply]
     rw [DividedPowers.dpow_eval_zero _ (ne_of_gt hn)]
-  apply le_antisymm _ H
-  intro a ha
-  suffices ∀ a, a - proj' R M 0 a ∈ span (Set.image2 (dp R) {n | 0 < n} Set.univ) by
-    specialize this a
-    rw [mem_augIdeal_iff_proj'_zero_eq_zero] at ha
-    simpa only [ha, ZeroMemClass.coe_zero, sub_zero] using this
-  intro a
-  have H : a ∈ (⊤ : Submodule R _) := Submodule.mem_top
-  rw [← submodule_span_prod_dp_eq_top] at H
-  induction H using Submodule.span_induction with
-  | zero => simp
-  | add x y _ _ hx hy => 
-      simp only [map_add, Submodule.coe_add, add_sub_add_comm]
-      exact Ideal.add_mem _ hx hy
-  | smul r x _ hx => 
-      rw [map_smul, Submodule.coe_smul, ← smul_sub, Algebra.smul_def]
-      exact mul_mem_left _ _ hx
-  | mem x hx => 
-    simp only [Set.mem_range] at hx
-    rcases hx with ⟨n, hx⟩
-    by_cases hn0 : n = 0
-    · rw [hn0, Finsupp.prod_zero_index, eq_comm] at hx
-      have := proj'_zero_comp_algebraMap R M 1
-      simp only [comp_apply, map_one] at this
-      simp [hx, this]
-    · have : ∃ i, i ∈ n.support := by 
-        rwa [← nonempty_def, Finsupp.support_nonempty_iff]
-      rcases this with ⟨i, hin⟩
-      rw [← Finsupp.mul_prod_erase _ i _ hin, mul_comm] at hx
-      have this : (proj' R M 0 x : DividedPowerAlgebra R M) = 0 := by
-        rw [← algebraMapInv_eq_proj'_zero, ← hx, map_mul, map_mul]
-        convert mul_zero _
-        simp only [Finsupp.mem_support_iff, ne_eq] at hin
-        rw [algebraMapInv_dp, if_neg hin, map_zero]
-      rw [this, sub_zero, ← hx]
-      apply Ideal.mul_mem_left
-      simp only [Set.image2]
-      apply Ideal.span_mono (s := {dp R (n i) i})
-      · simp only [Set.mem_setOf_eq, Set.mem_univ, true_and, Set.singleton_subset_iff]
-        rw [Finsupp.mem_support_iff] at hin
-        refine ⟨n i, Nat.zero_lt_of_ne_zero hin, by simp⟩
-      · exact Submodule.mem_span_singleton_self (dp R (n i) i)
-
 
 end GradeZero
 
@@ -443,23 +440,26 @@ theorem augIdeal_eq_span' : augIdeal R M = span (Set.image2 (dp R) {n : ℕ | 0 
     simp_rw [LinearMap.zero_apply]
     rw [DividedPowers.dpow_eval_zero _ (ne_of_gt hn)]
 
-theorem lift_augIdeal_le {A : Type*} [CommRing A] [Algebra R A] {I : Ideal A}
+theorem lift_augIdeal_le 
+    (R M : Type*) [CommRing R] [AddCommGroup M] [Module R M]
+    {A : Type*} [CommRing A] [Algebra R A] {I : Ideal A}
     (hI : DividedPowers I) (φ : M →ₗ[R] A) (hφ : ∀ m, φ m ∈ I) :
     Ideal.map (lift hI φ hφ) (augIdeal R M) ≤ I := by
-  have := augIdeal_eq_span R M
-  rw [this]
   rw [augIdeal_eq_span, Ideal.map_span, Ideal.span_le]
   rintro y ⟨x, ⟨n, hn, m, _, rfl⟩, rfl⟩
   simp only [lift_apply_dp]
   refine hI.dpow_mem (ne_of_gt hn) (hφ m)
 
-theorem lift_mem_of_mem_augIdeal {A : Type*} [CommRing A] [Algebra R A] {I : Ideal A}
+theorem lift_mem_of_mem_augIdeal
+    (R M : Type*) [CommRing R] [AddCommGroup M] [Module R M]
+    {A : Type*} [CommRing A] [Algebra R A] {I : Ideal A}
     (hI : DividedPowers I) (φ : M →ₗ[R] A) (hφ : ∀ m, φ m ∈ I) (x : DividedPowerAlgebra R M)
     (hx : x ∈ augIdeal R M) : lift hI φ hφ x ∈ I :=
   (lift_augIdeal_le R M hI φ hφ) (mem_map_of_mem _ hx)
 
 section
 
+variable (R M : Type*) [CommRing R] [AddCommGroup M] [Module R M]
 variable (S : Type*) [CommRing S] [Algebra R S] {N : Type*} [AddCommGroup N] [Module R N]
   [Module S N] [IsScalarTower R S N] (f : M →ₗ[R] N)
   [Algebra R (DividedPowerAlgebra S N)] [IsScalarTower R S (DividedPowerAlgebra S N)]
