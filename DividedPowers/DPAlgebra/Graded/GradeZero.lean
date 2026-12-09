@@ -128,6 +128,33 @@ theorem mem_augIdeal_iff (f : DividedPowerAlgebra R M) :
     f ∈ augIdeal R M ↔ algebraMapInv R M f = 0 := by
   rw [augIdeal, RingHom.mem_ker]
 
+/-- `augIdeal R M` is an augmentation ideal of the `R`-algebra `DividedPowerAlgebra R M`. -/
+theorem isAugmentation_augIdeal : Ideal.IsAugmentation R (augIdeal R M) := by
+  apply IsCompl.mk
+  · simp_rw [Submodule.disjoint_def, Submodule.mem_one]
+    rintro x ⟨r, rfl⟩
+    simp [mem_augIdeal_iff]
+  · rw [codisjoint_iff, eq_top_iff]
+    intro p _
+    simp only [Submodule.mem_sup, Submodule.mem_one, Submodule.restrictScalars_mem]
+    use algebraMap R _ (algebraMapInv R M p), Set.mem_range_self _
+    induction p using DirectSum.Decomposition.inductionOn (grade R M) with
+    | zero => simp
+    | @homogeneous i x => 
+      rcases Nat.eq_zero_or_pos i with (hi | hi)
+      · subst hi
+        use 0
+        simp [algebraMap_right_inv_of_degree_zero]
+      · use x
+        simp [mem_augIdeal_iff, algebraMapInv_eq_zero_of_degree_pos _ _ hi]
+    | add x y hx hy => 
+        rcases hx Submodule.mem_top with ⟨zx, hx⟩
+        rcases hy Submodule.mem_top with ⟨zy, hy⟩
+        use zx + zy
+        constructor
+        exact Ideal.add_mem _ hx.1 hy.1
+        simp only [map_add, add_add_add_comm, hx.2, hy.2]
+
 instance [DecidableEq R] : DecidablePred (fun x ↦ x ∈ augIdeal R M) := by
     intro x
     simp only [mem_augIdeal_iff]
@@ -228,8 +255,7 @@ theorem augIdeal_eq_span :
     simp_rw [LinearMap.zero_apply]
     rw [DividedPowers.dpow_eval_zero _ (ne_of_gt hn)]
 
-theorem lift_augIdeal_le 
-    {A : Type*} [CommRing A] [Algebra R A] {I : Ideal A}
+theorem lift_augIdeal_le {A : Type*} [CommSemiring A] [Algebra R A] {I : Ideal A}
     (hI : DividedPowers I) (φ : M →ₗ[R] A) (hφ : ∀ m, φ m ∈ I) :
     Ideal.map (lift hI φ hφ) (augIdeal R M) ≤ I := by
   rw [augIdeal_eq_span, Ideal.map_span, Ideal.span_le]
@@ -238,10 +264,56 @@ theorem lift_augIdeal_le
   refine hI.dpow_mem (ne_of_gt hn) (hφ m)
 
 theorem lift_mem_of_mem_augIdeal
-    {A : Type*} [CommRing A] [Algebra R A] {I : Ideal A}
+    {A : Type*} [CommSemiring A] [Algebra R A] {I : Ideal A}
     (hI : DividedPowers I) (φ : M →ₗ[R] A) (hφ : ∀ m, φ m ∈ I) (x : DividedPowerAlgebra R M)
     (hx : x ∈ augIdeal R M) : lift hI φ hφ x ∈ I :=
   (lift_augIdeal_le R M hI φ hφ) (mem_map_of_mem _ hx)
+
+variable {N : Type*} [AddCommGroup N] [Module R N] (f : M →ₗ[R] N)
+
+variable (S : Type*) [CommSemiring S] [Algebra R S] {N : Type*} [AddCommGroup N] [Module R N]
+  [Module S N] [IsScalarTower R S N] (f : M →ₗ[R] N)
+  [Algebra R (DividedPowerAlgebra S N)] [IsScalarTower R S (DividedPowerAlgebra S N)]
+
+theorem LinearMap.augIdeal_map_lift_le :
+    (augIdeal R M).map (LinearMap.lift S f) ≤ augIdeal S N := by
+  simp only [augIdeal_eq_span, Ideal.map_span, Ideal.span_le]
+  rintro y ⟨x, ⟨n, hn, m, _, rfl⟩, rfl⟩
+  simp only [LinearMap.lift_apply_dp]
+  apply Ideal.subset_span
+  exact ⟨ n, hn, f m, Set.mem_univ _, rfl⟩
+
+theorem algebraMapInv_comp_lift_apply' {x : DividedPowerAlgebra R M} :
+    algebraMapInv S N (LinearMap.lift S f x) = algebraMap R S (algebraMapInv R M x) := by
+  suffices ((algebraMapInv S N).restrictScalars R).comp (LinearMap.lift S f) =
+      (Algebra.algHom R R S).comp (algebraMapInv R M) by
+    rw [AlgHom.ext_iff] at this
+    exact this x
+  ext n m
+  simp [LinearMap.lift_apply_dp, algebraMapInv_dp]
+
+theorem algebraMapInv_comp_lift_apply {x : DividedPowerAlgebra R M} :
+    algebraMapInv R N (LinearMap.lift R f x) = algebraMapInv R M x := by
+  simp [algebraMapInv_comp_lift_apply']
+
+variable {R M f} in
+theorem LinearMap.lift_mem_augIdeal_iff {x : DividedPowerAlgebra R M} :
+    LinearMap.lift R f x ∈ augIdeal R N ↔ x ∈ augIdeal R M := by
+  simp only [mem_augIdeal_iff, algebraMapInv_comp_lift_apply]
+
+theorem LinearMap.lift_mem_augIdeal_iff' [FaithfulSMul R S] {x : DividedPowerAlgebra R M} :
+    LinearMap.lift S f x ∈ augIdeal S N ↔ x ∈ augIdeal R M := by
+  simp only [mem_augIdeal_iff, algebraMapInv_comp_lift_apply']
+  exact map_eq_zero_iff (algebraMap R S) (FaithfulSMul.algebraMap_injective R S)
+
+theorem LinearMap.augIdeal_map_lift (hf : Function.Surjective f) :
+    (augIdeal R M).map (LinearMap.lift R f) = augIdeal R N := by
+  apply le_antisymm
+  · exact LinearMap.augIdeal_map_lift_le R M R f
+  · intro x hx
+    obtain ⟨y, rfl⟩ := LinearMap.lift_surjective hf x
+    apply Ideal.mem_map_of_mem
+    rwa [LinearMap.lift_mem_augIdeal_iff] at hx
 
 end GradeZero
 
@@ -279,29 +351,11 @@ theorem gradeZeroSubalgebra_eq_bot : gradeZeroSubalgebra R M = ⊥ := by
   convert Set.mem_range_self ((algebraMapInv R M) p)
   exact (algebraMap_right_inv_of_degree_zero R M ⟨p, hp⟩).symm
 
-section IsScalarTower
-
-variable (S : Type*) [CommSemiring S] [Algebra R S] {N : Type*} [AddCommGroup N] [Module R N]
-  [Module S N] [IsScalarTower R S N] (f : M →ₗ[R] N)
-  [Algebra R (DividedPowerAlgebra S N)] [IsScalarTower R S (DividedPowerAlgebra S N)]
-
-theorem LinearMap.augIdeal_map_lift_le :
-    (augIdeal R M).map (LinearMap.lift S f) ≤ augIdeal S N := by
-  simp only [augIdeal_eq_span, Ideal.map_span, Ideal.span_le]
-  rintro y ⟨x, ⟨n, hn, m, _, rfl⟩, rfl⟩
-  simp only [LinearMap.lift_apply_dp]
-  apply Ideal.subset_span
-  exact ⟨ n, hn, f m, Set.mem_univ _, rfl⟩
-
-end IsScalarTower
-
 end CommSemiring
 
 section CommRing
 
 variable (R : Type u) (M : Type v) [CommRing R] [AddCommMonoid M] [Module R M]
-
-section GradeZero
 
 /-- The lift of the algebra morphism `algebraMapInv R M` to the quotient by the augmentation
   ideal. -/
@@ -318,73 +372,4 @@ lemma kerLiftAlg_rightInverse :
   Function.rightInverse_of_injective_of_leftInverse
     (RingHom.kerLift_injective _) (kerLiftAlg_leftInverse _ _)
 
-section
-variable {N : Type*} [AddCommGroup N] [Module R N] (f : M →ₗ[R] N)
-
-
--- A better proof should be possible
-variable {R M f} in
-theorem LinearMap.lift_mem_augIdeal_iff {x : DividedPowerAlgebra R M} :
-    LinearMap.lift R f x ∈ augIdeal R N ↔ x ∈ augIdeal R M := by
-  constructor
-  · intro hx
-    rw [mem_augIdeal_iff]
-    set r := algebraMapInv R M x
-    set y := x - algebraMap R _ r
-    have hy : y ∈ augIdeal R M := by
-      simp [y, mem_augIdeal_iff, r]
-    have hx' : x = y + algebraMap R _ r := by simp [y]
-    simp only [hx', map_add, AlgHom.commutes] at hx
-    suffices LinearMap.lift R f y ∈ augIdeal R N by
-      rw [mem_augIdeal_iff] at this
-      rw [mem_augIdeal_iff, map_add, this, zero_add] at hx
-      simpa only [AlgHom.commutes, Algebra.algebraMap_self, RingHom.id_apply] using hx
-    exact LinearMap.augIdeal_map_lift_le R M R f (Ideal.mem_map_of_mem _ hy)
-  · intro hx
-    exact LinearMap.augIdeal_map_lift_le R M R f (Ideal.mem_map_of_mem _ hx)
-
-theorem LinearMap.augIdeal_map_lift
-    (hf : Function.Surjective f) :
-    (augIdeal R M).map (LinearMap.lift R f) = augIdeal R N := by
-  apply le_antisymm
-  · exact LinearMap.augIdeal_map_lift_le R M R f
-  · intro x hx
-    obtain ⟨y, rfl⟩ := LinearMap.lift_surjective hf x
-    apply Ideal.mem_map_of_mem
-    rwa [LinearMap.lift_mem_augIdeal_iff] at hx
-
-end
-
--- A better proof should be possible that avoids `sub`
-/-- `augIdeal R M` is an augmentation ideal of the `R`-algebra `DividedPowerAlgebra R M`. -/
-theorem isAugmentation_augIdeal : Ideal.IsAugmentation R (augIdeal R M) := by
-  apply IsCompl.mk
-  · simp_rw [Submodule.disjoint_def, Submodule.mem_one]
-    rintro x ⟨r, rfl⟩
-    simp [mem_augIdeal_iff]
-  · rw [codisjoint_iff, eq_top_iff]
-    intro p _
-    simp only [Submodule.mem_sup, Submodule.mem_one, Submodule.restrictScalars_mem]
-    exact ⟨algebraMap R _ (algebraMapInv R M p), Set.mem_range_self ((algebraMapInv R M) p), _,
-      by simp [mem_augIdeal_iff], add_sub_cancel _ p⟩
-
--- A better proof should be possible…
-/-- `augIdeal R M` is an augmentation ideal of the `gradeZeroSubalgebra R M`-algebra
-  `DividedPowerAlgebra R M`. -/
-theorem isAugmentation_augIdeal' :
-    Ideal.IsAugmentation (gradeZeroSubalgebra R M) (augIdeal R M) := by
-  apply IsCompl.mk
-  · rw [Submodule.disjoint_def]
-    intro x
-    simp only [Submodule.mem_one, Subalgebra.algebraMap_apply, Subtype.exists, Algebra.mem_bot,
-      gradeZeroSubalgebra_eq_bot, Set.mem_range, exists_prop, Submodule.restrictScalars_mem]
-    rintro ⟨x, ⟨y, rfl⟩, rfl⟩ hy
-    simpa [mem_augIdeal_iff] using hy
-  · rw [codisjoint_iff, eq_top_iff]
-    intro p _
-    simp only [Submodule.mem_sup, Submodule.mem_one, Submodule.restrictScalars_mem, Subtype.exists]
-    exact ⟨ algebraMap R _ (algebraMapInv R M p),
-      ⟨⟨algebraMap R _ (algebraMapInv R M p), SetLike.algebraMap_mem_graded _ _, rfl⟩,
-        ⟨p - algebraMap R _ (algebraMapInv R M p), by simp [mem_augIdeal_iff], add_sub_cancel _ _⟩⟩⟩
-
-end GradeZero
+end CommRing

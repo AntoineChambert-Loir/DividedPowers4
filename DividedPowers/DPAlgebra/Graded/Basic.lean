@@ -336,10 +336,14 @@ local instance : Algebra R (DividedPowerAlgebra S N) := RingQuot.instAlgebra (Re
 
 local instance : IsScalarTower R S (DividedPowerAlgebra S N) := RingQuot.instIsScalarTower (Rel S N)
 
-theorem lift'_isHomogeneous (f : M →ₗ[R] N) :
+theorem LinearMap.lift_isHomogeneous (f : M →ₗ[R] N) :
     GAlgHom.IsHomogeneous (DividedPowerAlgebra.grade R M) (DividedPowerAlgebra.grade S N)
       (id : ℕ → ℕ) (DividedPowerAlgebra.LinearMap.lift S f) :=
   liftAux_isHomogeneous (grade S N) _ _ _ _ (λ (n : ℕ) m => dp_mem_grade S N n (f m))
+
+theorem LinearMap.lift_mem_grade (f : M →ₗ[R] N) {x : DividedPowerAlgebra R M} {n : ℕ} (hx : x ∈ grade R M n) :
+    LinearMap.lift R f x ∈ grade R N n :=
+  LinearMap.lift_isHomogeneous f n x hx
 
 end lift'
 
